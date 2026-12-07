@@ -1,3 +1,4 @@
+import type { UnlockedAchievements } from './achievements';
 import {
   DEFAULT_SETTINGS,
   type MonthShifts,
@@ -7,6 +8,7 @@ import {
 import { getTelegramWebApp, isTelegramMiniApp } from './telegram';
 
 export const SETTINGS_KEY = 'salary_settings';
+export const ACHIEVEMENTS_KEY = 'salary_achievements';
 export const CLOUD_MAX_BYTES = 4096;
 const CLOUD_TIMEOUT_MS = 2500;
 const LOCAL_PREFIX = 'tg_salary_calc:';
@@ -258,10 +260,13 @@ function parseSettings(raw: string | null): SalarySettings {
         ? parsed.defaultShiftHours
         : DEFAULT_SETTINGS.defaultShiftHours;
 
+    const isCalibrated = Boolean(parsed.isCalibrated);
+
     return {
       monthlyBaseSalary,
       monthlyNormHours,
       defaultShiftHours,
+      isCalibrated,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -351,4 +356,31 @@ export async function saveMonthShifts(
     return;
   }
   await setRawItem(monthKey, serialized);
+}
+
+function parseAchievements(raw: string | null): UnlockedAchievements {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const result: UnlockedAchievements = {};
+    for (const [id, dateValue] of Object.entries(parsed)) {
+      if (typeof dateValue === 'string' && dateValue.length > 0) {
+        (result as Record<string, string>)[id] = dateValue;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export async function loadAchievements(): Promise<UnlockedAchievements> {
+  const raw = await getRawItem(ACHIEVEMENTS_KEY);
+  return parseAchievements(raw);
+}
+
+export async function saveAchievements(
+  achievements: UnlockedAchievements
+): Promise<void> {
+  await setRawItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements));
 }

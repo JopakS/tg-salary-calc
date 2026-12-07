@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AchievementsTab } from './components/AchievementsTab';
+import { AchievementToast } from './components/AchievementToast';
 import { CalendarTab } from './components/CalendarTab';
 import { QuickCalcTab } from './components/QuickCalcTab';
 import { SegmentedControl, type AppTab } from './components/SegmentedControl';
 import { SettingsTab } from './components/SettingsTab';
+import {
+  evaluateAchievements,
+  type EvaluatedAchievement,
+  type UnlockedAchievements,
+} from './utils/achievements';
 import { getDaysInMonth, getMonthKey } from './utils/formatters';
 import {
   DEFAULT_SETTINGS,
@@ -12,8 +19,10 @@ import {
 } from './utils/salaryCalculator';
 import {
   getStorageMode,
+  loadAchievements,
   loadMonthShifts,
   loadSettings,
+  saveAchievements,
   saveMonthShifts,
   saveSettings,
   type StorageMode,
@@ -38,12 +47,18 @@ export function App() {
     {}
   );
   const [storageMode, setStorageMode] = useState<StorageMode>('local');
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [achievementsLoaded, setAchievementsLoaded] = useState(false);
+  const [unlockedAchievements, setUnlockedAchievements] =
+    useState<UnlockedAchievements>({});
+  const [hasCalibrated, setHasCalibrated] = useState(false);
+  const [toastQueue, setToastQueue] = useState<EvaluatedAchievement[]>([]);
 
   // Persistent quick calculation state across tab switches
   const [quickRegularShifts, setQuickRegularShifts] = useState<number>(15);
   const [quickOvertimeHours, setQuickOvertimeHours] = useState<number>(0);
 
-  // Initialize Telegram WebApp SDK, theme, and initial settings
+  // Initialize Telegram WebApp SDK, theme, initial settings, and achievements
   useEffect(() => {
     initTelegram();
     setStorageMode(getStorageMode());
@@ -56,6 +71,20 @@ export function App() {
     loadSettings().then((loaded) => {
       if (active) {
         setSettings(loaded);
+        if (loaded.isCalibrated) {
+          setHasCalibrated(true);
+        }
+        setSettingsLoaded(true);
+      }
+    });
+
+    loadAchievements().then((loaded) => {
+      if (active) {
+        setUnlockedAchievements(loaded);
+        if (loaded.calibrated) {
+          setHasCalibrated(true);
+        }
+        setAchievementsLoaded(true);
       }
     });
 
@@ -186,8 +215,88 @@ export function App() {
     void saveSettings(nextSettings);
   }, []);
 
+  const handleApplyCalibration = useCallback(
+    (calibrated: { monthlyBaseSalary: number; monthlyNormHours: number }) => {
+      setHasCalibrated(true);
+      setSettings((prev) => {
+        const next: SalarySettings = {
+          ...prev,
+          monthlyBaseSalary: calibrated.monthlyBaseSalary,
+          monthlyNormHours: calibrated.monthlyNormHours,
+          isCalibrated: true,
+        };
+        void saveSettings(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const evaluatedAchievements = useMemo(
+    () =>
+      evaluateAchievements({
+        shiftsByMonth,
+        settings,
+        unlocked: unlockedAchievements,
+        hasCalibrated,
+      }),
+    [shiftsByMonth, settings, unlockedAchievements, hasCalibrated]
+  );
+
+  // Detect newly unlocked achievements, persist them, notify with toast & haptics
+  useEffect(() => {
+    if (!settingsLoaded || !achievementsLoaded) return;
+
+    const newlyUnlocked = evaluatedAchievements.filter(
+      (item) => item.conditionMetNow && !unlockedAchievements[item.id]
+    );
+
+    if (newlyUnlocked.length === 0) return;
+
+    const nowIso = new Date().toISOString();
+    const updatedMap: UnlockedAchievements = { ...unlockedAchievements };
+    const toastItems: EvaluatedAchievement[] = [];
+
+    for (const item of newlyUnlocked) {
+      updatedMap[item.id] = nowIso;
+      toastItems.push({
+        ...item,
+        unlockedAt: nowIso,
+        isUnlocked: true,
+      });
+    }
+
+    setUnlockedAchievements(updatedMap);
+    void saveAchievements(updatedMap);
+    hapticNotification('success');
+    setToastQueue((prev) => [...prev, ...toastItems]);
+  }, [
+    evaluatedAchievements,
+    unlockedAchievements,
+    settingsLoaded,
+    achievementsLoaded,
+  ]);
+
+  // Auto-advance achievement toast queue
+  const currentToast = toastQueue[0] ?? null;
+  useEffect(() => {
+    if (!currentToast) return;
+    const timer = window.setTimeout(() => {
+      setToastQueue((prev) => prev.slice(1));
+    }, 3800);
+    return () => window.clearTimeout(timer);
+  }, [currentToast]);
+
   return (
     <div className="min-h-screen flex flex-col max-w-lg mx-auto">
+      <AchievementToast
+        achievement={currentToast}
+        onTap={() => {
+          setActiveTab('achievements');
+          setToastQueue((prev) => prev.slice(1));
+        }}
+      />
+
       {/* Sticky iOS Header with Segmented Control */}
       <header
         className="sticky top-0 z-30 px-4 pt-3 pb-2.5 backdrop-blur-xl"
@@ -225,11 +334,16 @@ export function App() {
           />
         ) : null}
 
+        {activeTab === 'achievements' ? (
+          <AchievementsTab achievements={evaluatedAchievements} />
+        ) : null}
+
         {activeTab === 'settings' ? (
           <SettingsTab
             settings={settings}
             storageMode={storageMode}
             onUpdateSettings={handleUpdateSettings}
+            onApplyCalibration={handleApplyCalibration}
           />
         ) : null}
       </main>

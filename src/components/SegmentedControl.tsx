@@ -1,6 +1,6 @@
 import { hapticSelection } from '../utils/telegram';
 
-export type AppTab = 'calendar' | 'quick' | 'settings';
+export type AppTab = 'calendar' | 'quick' | 'achievements' | 'settings';
 
 interface TabOption {
   id: AppTab;
@@ -9,7 +9,8 @@ interface TabOption {
 
 const TABS: TabOption[] = [
   { id: 'calendar', label: 'Календарь' },
-  { id: 'quick', label: 'Быстрый расчёт' },
+  { id: 'quick', label: 'Расчёт' },
+  { id: 'achievements', label: 'Ачивки' },
   { id: 'settings', label: 'Настройки' },
 ];
 
@@ -37,7 +38,7 @@ export function SegmentedControl({
     <div
       role="tablist"
       aria-label="Разделы калькулятора"
-      className="relative grid grid-cols-3 rounded-[9px] p-[2px] select-none"
+      className="relative grid grid-cols-4 rounded-[9px] p-[2px] select-none"
       style={{ backgroundColor: 'var(--ios-segment-bg)' }}
     >
       {/* Sliding active thumb */}
@@ -45,7 +46,7 @@ export function SegmentedControl({
         aria-hidden="true"
         className="pointer-events-none absolute top-[2px] bottom-[2px] left-[2px] rounded-[7px] shadow-[0_1px_3px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.06)] transition-transform duration-200 ease-out"
         style={{
-          width: 'calc((100% - 4px) / 3)',
+          width: 'calc((100% - 4px) / 4)',
           backgroundColor: 'var(--ios-segment-pill)',
           transform: `translateX(${activeIndex * 100}%)`,
         }}

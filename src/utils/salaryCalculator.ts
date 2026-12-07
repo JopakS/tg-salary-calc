@@ -2,6 +2,7 @@ export interface SalarySettings {
   monthlyBaseSalary: number;
   monthlyNormHours: number;
   defaultShiftHours: number;
+  isCalibrated?: boolean;
 }
 
 export interface ShiftEntry {
@@ -35,9 +36,10 @@ export interface SalaryCalculation {
 export const OVERTIME_MULTIPLIER = 1.5;
 
 export const DEFAULT_SETTINGS: SalarySettings = {
-  monthlyBaseSalary: 100000,
+  monthlyBaseSalary: 2500,
   monthlyNormHours: 168,
   defaultShiftHours: 8,
+  isCalibrated: false,
 };
 
 function sanitizeNonNegative(value: number): number {
@@ -136,4 +138,42 @@ export function calculateQuickSalary(
   const totalRegularHours = shifts * shiftHours;
 
   return calculateSalary(totalRegularHours, overtimeHours, settings);
+}
+
+export interface CalibrationInput {
+  factTotalPay: number;
+  factRegularHours: number;
+  factOvertimeHours: number;
+  currentBaseSalary: number;
+}
+
+export interface CalibrationResult {
+  effectiveHours: number;
+  calibratedHourlyRate: number;
+  calibratedNormHours: number;
+  isValid: boolean;
+}
+
+export function calibrateRate(input: CalibrationInput): CalibrationResult {
+  const factTotalPay = sanitizeNonNegative(input.factTotalPay);
+  const factRegularHours = sanitizeNonNegative(input.factRegularHours);
+  const factOvertimeHours = sanitizeNonNegative(input.factOvertimeHours);
+  const currentBaseSalary = sanitizeNonNegative(input.currentBaseSalary);
+
+  const effectiveHours =
+    factRegularHours + factOvertimeHours * OVERTIME_MULTIPLIER;
+  const calibratedHourlyRate =
+    effectiveHours > 0 ? factTotalPay / effectiveHours : 0;
+  const calibratedNormHours =
+    calibratedHourlyRate > 0 ? currentBaseSalary / calibratedHourlyRate : 0;
+
+  return {
+    effectiveHours,
+    calibratedHourlyRate,
+    calibratedNormHours,
+    isValid:
+      effectiveHours > 0 &&
+      calibratedHourlyRate > 0 &&
+      calibratedNormHours > 0,
+  };
 }

@@ -4,6 +4,7 @@ import {
   calculateQuickSalary,
   calculateRates,
   calculateSalary,
+  calibrateRate,
   DEFAULT_SETTINGS,
   type MonthShifts,
   type SalarySettings,
@@ -83,5 +84,44 @@ describe('salaryCalculator', () => {
     expect(calc.overtimePay).toBe(3750);
     expect(calc.totalPay).toBe(113750);
     expect(calc.normProgressPercent).toBe(100);
+  });
+
+  it('uses 2500 BYN as default monthly base salary', () => {
+    expect(DEFAULT_SETTINGS.monthlyBaseSalary).toBe(2500);
+  });
+
+  it('calibrates hourly rate and effective norm hours from payslip', () => {
+    const result = calibrateRate({
+      factTotalPay: 3300,
+      factRegularHours: 160,
+      factOvertimeHours: 4, // 4 * 1.5 = 6 effective hours -> 166 total
+      currentBaseSalary: 2500,
+    });
+
+    expect(result.effectiveHours).toBe(166);
+    expect(result.calibratedHourlyRate).toBeCloseTo(3300 / 166, 6);
+    expect(result.calibratedNormHours).toBeCloseTo(2500 / (3300 / 166), 6);
+    expect(result.isValid).toBe(true);
+  });
+
+  it('guards calibrateRate against zero hours or zero pay', () => {
+    const zeroHours = calibrateRate({
+      factTotalPay: 3000,
+      factRegularHours: 0,
+      factOvertimeHours: 0,
+      currentBaseSalary: 2500,
+    });
+    expect(zeroHours.isValid).toBe(false);
+    expect(zeroHours.calibratedHourlyRate).toBe(0);
+    expect(zeroHours.calibratedNormHours).toBe(0);
+
+    const zeroPay = calibrateRate({
+      factTotalPay: 0,
+      factRegularHours: 168,
+      factOvertimeHours: 0,
+      currentBaseSalary: 2500,
+    });
+    expect(zeroPay.isValid).toBe(false);
+    expect(zeroPay.calibratedNormHours).toBe(0);
   });
 });

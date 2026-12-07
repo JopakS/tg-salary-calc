@@ -41,21 +41,21 @@ const decimalCurrencyFormatter = new Intl.NumberFormat('ru-RU', {
 
 export function formatCurrency(amount: number): string {
   if (!Number.isFinite(amount)) {
-    return '0 ₽';
+    return '0 BYN';
   }
   const roundedKopecks = Math.round(amount * 100);
   const normalized = roundedKopecks / 100;
   if (roundedKopecks % 100 === 0) {
-    return `${integerCurrencyFormatter.format(normalized)} ₽`;
+    return `${integerCurrencyFormatter.format(normalized)} BYN`;
   }
-  return `${decimalCurrencyFormatter.format(normalized)} ₽`;
+  return `${decimalCurrencyFormatter.format(normalized)} BYN`;
 }
 
 export function formatRate(amount: number): string {
   if (!Number.isFinite(amount)) {
-    return '0,00 ₽';
+    return '0,00 BYN';
   }
-  return `${decimalCurrencyFormatter.format(amount)} ₽`;
+  return `${decimalCurrencyFormatter.format(amount)} BYN`;
 }
 
 export function formatHours(hours: number): string {
@@ -104,4 +104,18 @@ export function getDaysInMonth(year: number, monthIndex: number): number {
 export function getMondayFirstOffset(year: number, monthIndex: number): number {
   const dayOfWeek = new Date(year, monthIndex, 1).getDay();
   return (dayOfWeek + 6) % 7;
+}
+
+const achievementDateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+export function formatAchievementDate(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return '';
+  }
+  return achievementDateFormatter.format(parsed);
 }
