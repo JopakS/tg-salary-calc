@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ios-bg: #f2f2f7;
+  --ios-card: #ffffff;
+  --ios-card-elevated: #ffffff;
+  --ios-text: #000000;
+  --ios-secondary: #6c6c70;
+  --ios-tertiary: #8e8e93;
+  --ios-separator: #c6c6c8;
+  --ios-blue: #007aff;
+  --ios-orange: #ff9500;
+  --ios-green: #34c759;
+  --ios-red: #ff3b30;
+  --ios-fill-tertiary: rgba(118, 118, 128, 0.12);
+  --ios-fill-secondary: rgba(120, 120, 128, 0.16);
+  --ios-segment-bg: rgba(118, 118, 128, 0.12);
+  --ios-segment-pill: #ffffff;
+  --ios-header-bg: rgba(242, 242, 247, 0.86);
+  --ios-sheet-bg: #f2f2f7;
+  --ios-modal-bg: rgba(255, 255, 255, 0.96);
+}
+
+.dark {
+  --ios-bg: #000000;
+  --ios-card: #1c1c1e;
+  --ios-card-elevated: #2c2c2e;
+  --ios-text: #ffffff;
+  --ios-secondary: #8e8e93;
+  --ios-tertiary: #636366;
+  --ios-separator: #38383a;
+  --ios-blue: #0a84ff;
+  --ios-orange: #ff9f0a;
+  --ios-green: #30d158;
+  --ios-red: #ff453a;
+  --ios-fill-tertiary: rgba(118, 118, 128, 0.24);
+  --ios-fill-secondary: rgba(120, 120, 128, 0.32);
+  --ios-segment-bg: rgba(118, 118, 128, 0.24);
+  --ios-segment-pill: #636366;
+  --ios-header-bg: rgba(0, 0, 0, 0.84);
+  --ios-sheet-bg: #1c1c1e;
+  --ios-modal-bg: rgba(30, 30, 30, 0.96);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--ios-bg);
+  color: var(--ios-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+/* Remove default number spinners */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-hairline {
+  height: 0.5px;
+  background-color: var(--ios-separator);
+}
+
+.ios-hairline-v {
+  width: 0.5px;
+  background-color: var(--ios-separator);
+}
+
+.pb-safe {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.pb-sheet-safe {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes alertPop {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out forwards;
+}
+
+.animate-sheet-up {
+  animation: sheetUp 260ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.animate-alert-pop {
+  animation: alertPop 180ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
